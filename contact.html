@@ -1,0 +1,61 @@
+---
+layout: default
+title: Contact
+description: Contact Applied Texas Labs to discuss a consulting engagement or licensing partnership.
+---
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">Contact</p>
+  <h1>Let's collaborate.</h1>
+  <p class="lead">Tell us about your business challenge or licensing interest. We typically respond within 1–2 business days.</p>
+</div></section>
+<section class="section"><div class="wrap split" style="align-items:start">
+  <div class="prose">
+    <h3>How to reach us</h3><p>Please complete the form and we will respond to your inquiry personally.</p>
+    <h3>Address</h3><p>Applied Texas Labs<br>Frisco, Texas, USA</p>
+  </div>
+  <div class="card">
+    <div id="form-fields">
+      <h3>Send us a message</h3>
+      <form id="contactForm" class="form">
+        <input type="hidden" name="access_key" value="2f358fe0-b956-498d-af8e-5b41c50a7e76">
+        <input type="hidden" name="subject" value="New Inquiry — Applied Texas Labs">
+        <input type="checkbox" name="botcheck" style="display:none">
+        <div class="row">
+          <div><label>First name *</label><input type="text" name="first_name" required></div>
+          <div><label>Last name *</label><input type="text" name="last_name" required></div>
+        </div>
+        <label>Email address *</label><input type="email" name="email" required>
+        <label>Company</label><input type="text" name="company">
+        <label>Inquiry type</label>
+        <select name="inquiry_type">
+          <option value="">Select...</option>
+          <option value="consulting">Consulting Engagement</option>
+          <option value="licensing">Licensing Partnership</option>
+          <option value="product_brief">Request Product Brief</option>
+          <option value="schedule">Schedule a Discussion</option>
+          <option value="general">General Inquiry</option>
+        </select>
+        <label>Message *</label><textarea name="message" required></textarea>
+        <button type="submit" class="btn">Send message →</button>
+        <p class="disclaimer">By submitting this form you agree your information will be used to respond to your inquiry. All product information shared is subject to applicable confidentiality and licensing terms.</p>
+      </form>
+    </div>
+    <div id="form-success"><h3>Message sent!</h3><p>Thank you for reaching out. We'll be in touch within 1–2 business days.</p></div>
+  </div>
+</div></section>
+<script>
+document.getElementById('contactForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var form = e.target, btn = form.querySelector('button[type="submit"]');
+  btn.textContent = 'Sending...'; btn.disabled = true;
+  var fd = new FormData(form), data = {};
+  fd.forEach(function (v, k) { data[k] = v; });
+  try {
+    await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
+    await fetch('https://script.google.com/macros/s/AKfycbyAOC9_XV4-6XcP07IBR8lTq6cqNNQQwzK9rAYXb7LJLZCwtmLwHwc-82iSxEnLuoPZ/exec',
+      { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  } catch (err) {}
+  document.getElementById('form-fields').style.display = 'none';
+  document.getElementById('form-success').style.display = 'block';
+});
+</script>
