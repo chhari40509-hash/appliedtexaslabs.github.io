@@ -1,0 +1,8 @@
+title: Applied Texas Labs
+tagline: Engineering Innovation. Business Transformation. Commercial Growth.
+description: Technology & business transformation consultancy in Frisco, Texas — AI, Edge Computing, Computer Vision, product engineering and licensing.
+url: https://www.appliedtexaslabs.com
+permalink: pretty
+# Live site: leave baseurl empty. Test repo "atl-staging": set baseurl: "/atl-staging"
+baseurl: ""
+exclude: [README.md, .pages.yml]

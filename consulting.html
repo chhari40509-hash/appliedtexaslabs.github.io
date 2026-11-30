@@ -1,0 +1,21 @@
+---
+layout: default
+title: Consulting
+permalink: /consulting/
+description: Six integrated consulting verticals — Discover, Intelligence, Engineering, Integration, Operations and Growth.
+---
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">Consulting</p>
+  <h1>Integrated expertise from opportunity to outcome.</h1>
+  <p class="lead">Six consulting verticals that identify opportunities, transform technology and accelerate business growth. Select a vertical for details.</p>
+</div></section>
+<section class="section"><div class="wrap"><div class="grid2">
+  {% for v in site.data.consulting.verticals %}
+  <a class="card" href="{{ '/consulting/' | append: v.slug | append: '/' | relative_url }}">
+    <p class="eyebrow">{{ forloop.index | prepend: "0" }} / Consulting</p>
+    <h3>{{ v.title | upcase }}</h3><p>{{ v.blurb }}</p><span class="tag">{{ v.tagline }}</span>
+  </a>
+  {% endfor %}
+</div>
+<div class="cta"><h2>Looking to Transform Your Business?</h2><p>Let's identify opportunities, deploy technology and create measurable business value together.</p><a class="btn" href="{{ '/contact/' | relative_url }}">Discuss a consulting engagement →</a></div>
+</div></section>

@@ -1,0 +1,7 @@
+verticals:
+  - {slug: discover, title: Discover, blurb: "Market intelligence, competitor insights and business opportunity assessment.", tagline: "Identify the gap."}
+  - {slug: intelligence, title: Intelligence, blurb: "AI, Edge Computing, Computer Vision, analytics and intelligent automation.", tagline: "Make technology work."}
+  - {slug: engineering, title: Engineering, blurb: "Product design, R&D, mechatronics and connected product development.", tagline: "Engineer the future."}
+  - {slug: integration, title: Integration, blurb: "Technology providers, OEM collaboration, systems integration and deployment.", tagline: "Connect solutions."}
+  - {slug: operations, title: Operations, blurb: "Manufacturing productivity, quality, process improvement and supplier evaluation.", tagline: "Improve performance."}
+  - {slug: growth, title: Growth, blurb: "Business development, commercialization, strategic alliances and licensing.", tagline: "Create business value."}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title and page.url != "/" %}{{ page.title }} | {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="icon" href="{{ '/assets/images/logo.jpg' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo-box" href="{{ '/' | relative_url }}" aria-label="Applied Texas Labs home"><img src="{{ '/assets/images/logo.jpg' | relative_url }}" alt="Applied Texas Labs logo"></a>
+  <div class="wrap header-top">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <strong>APPLIED TEXAS LABS</strong>
+    </a>
+    <p class="tagline">TECHNOLOGY<i class="bar"></i>ENGINEERING<i class="bar"></i>BUSINESS CONSULTANCY</p>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">Menu</button>
+  </div>
+  <nav class="main-nav" id="mainNav" aria-label="Main">
+    <div class="wrap">
+      {% for item in site.data.nav %}
+      <a href="{{ item.url | relative_url }}"{% if page.url == item.url or item.url != "/" and page.url contains item.url %} class="active"{% endif %}>{{ item.title }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+</header>
+<main>
+{{ content }}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <strong>APPLIED TEXAS LABS</strong>
+    <p>{{ site.tagline }}</p>
+    <p class="footer-nav">{% for item in site.data.nav %}<a href="{{ item.url | relative_url }}">{{ item.title }}</a>{% unless forloop.last %}<i class="bar"></i>{% endunless %}{% endfor %}</p>
+    <p class="small">© {{ "now" | date: "%Y" }} Applied Texas Labs. Frisco, Texas, USA. All designs and concepts are subject to licensing agreements and applicable terms.</p>
+  </div>
+</footer>
+<script src="{{ '/assets/js/site.js' | relative_url }}"></script>
+</body>
+</html>
