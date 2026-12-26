@@ -1,0 +1,184 @@
+---
+layout: admin
+title: Admin
+permalink: /atl-admin-8534336a/
+---
+<div id="app"><section class="page-head"><div class="wrap"><p class="lead">Loading…</p></div></section></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="{{ '/assets/js/supabase-config.js' | relative_url }}"></script>
+{% raw %}
+<script>
+(function () {
+  var SB = window.ATL_SB, sb = supabase.createClient(SB.url, SB.key);
+  var app = document.getElementById('app'), nav = document.getElementById('adminNav');
+  var SITE = document.body.getAttribute('data-site') || '/';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function fmt(t) { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
+  function dk(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function page(eyebrow, title, lead, body) {
+    app.innerHTML = '<section class="page-head"><div class="wrap"><p class="eyebrow">' + eyebrow + '</p><h1>' + title + '</h1>' +
+      (lead ? '<p class="lead">' + lead + '</p>' : '') + '</div></section><section class="section"><div class="wrap">' + body + '</div></section>';
+  }
+
+  function setNav(level, label) {
+    var h = '<a class="active">' + label + '</a>';
+    if (level >= 2) h += '<a href="' + esc(SITE) + '" target="_blank" rel="noopener">Visit website ↗</a>';
+    if (level >= 1) h += '<a id="so" href="#">Sign out</a>';
+    nav.innerHTML = h;
+    if (level >= 1) $('so').onclick = async function (e) {
+      e.preventDefault();
+      try { localStorage.removeItem('atl_admin'); } catch (x) {}
+      await sb.auth.signOut(); route();
+    };
+  }
+
+  async function route() {
+    var s = await sb.auth.getSession();
+    if (!s.data.session) return loginView();
+    var a = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (a.data && a.data.currentLevel === 'aal2') return dashboard();
+    var f = await sb.auth.mfa.listFactors();
+    var verified = (f.data && f.data.totp) ? f.data.totp : [];
+    if (verified.length) return codeView(verified[0].id);
+    return enrollView(f.data ? f.data.all || [] : []);
+  }
+
+  function loginView() {
+    setNav(0, 'Admin sign in');
+    page('Admin', 'Sign in.', 'Authorized access only.',
+      '<div class="card" style="max-width:520px"><form id="f" class="form"><label>Email</label><input type="email" id="em" required autocomplete="username">' +
+      '<label>Password</label><input type="password" id="pw" required autocomplete="current-password">' +
+      '<div class="a-err" id="er"></div><button class="btn" type="submit">Sign in →</button></form></div>');
+    $('f').onsubmit = async function (e) {
+      e.preventDefault(); $('er').textContent = '';
+      var r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+      if (r.error) { $('er').textContent = 'Sign-in failed. Check your email and password.'; return; }
+      route();
+    };
+  }
+
+  function codeView(factorId) {
+    setNav(1, 'Verification');
+    page('Admin', 'Two-step verification.', 'Enter the 6-digit code from your authenticator app.',
+      '<div class="card" style="max-width:520px"><form id="f" class="form"><label>Authentication code</label>' +
+      '<input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>' +
+      '<div class="a-err" id="er"></div><button class="btn" type="submit">Verify →</button></form></div>');
+    $('cd').focus();
+    $('f').onsubmit = async function (e) {
+      e.preventDefault(); $('er').textContent = '';
+      var r = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: $('cd').value.trim() });
+      if (r.error) { $('er').textContent = 'That code was not accepted. Try the newest code.'; return; }
+      route();
+    };
+  }
+
+  async function enrollView(all) {
+    setNav(1, 'Verification');
+    for (var i = 0; i < all.length; i++) if (all[i].status === 'unverified') await sb.auth.mfa.unenroll({ factorId: all[i].id });
+    var r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator ' + Date.now() });
+    if (r.error) { page('Admin', 'Set up two-step login.', '', '<p class="a-err">Could not start setup: ' + esc(r.error.message) + '</p>'); return; }
+    page('Admin', 'Set up two-step login.', 'One-time setup with an authenticator app on your phone.',
+      '<div class="card" style="max-width:520px"><p><strong>1.</strong> In Google Authenticator or Microsoft Authenticator, add an account and scan this QR code.</p>' +
+      '<div class="qr" id="qr"></div><p style="margin-top:12px">Cannot scan? Enter this key manually:<br><span class="secret" id="sk"></span></p>' +
+      '<p style="margin-top:12px"><strong>2.</strong> Enter the 6-digit code shown in the app.</p>' +
+      '<form id="f" class="form"><input id="cd" inputmode="numeric" maxlength="6" required>' +
+      '<div class="a-err" id="er"></div><button class="btn" type="submit">Verify and continue →</button></form></div>');
+    var img = document.createElement('img'); img.alt = 'QR code'; img.src = r.data.totp.qr_code; $('qr').appendChild(img);
+    $('sk').textContent = r.data.totp.secret;
+    $('f').onsubmit = async function (e) {
+      e.preventDefault(); $('er').textContent = '';
+      var v = await sb.auth.mfa.challengeAndVerify({ factorId: r.data.id, code: $('cd').value.trim() });
+      if (v.error) { $('er').textContent = 'That code was not accepted. Try the newest code.'; return; }
+      route();
+    };
+  }
+
+  async function fetchAll(table, cols, since, max) {
+    var rows = [], from = 0, step = 1000; max = max || 20000;
+    while (from < max) {
+      var q = sb.from(table).select(cols).order('created_at', { ascending: false }).range(from, from + step - 1);
+      if (since) q = q.gte('created_at', since);
+      var r = await q; if (r.error) throw r.error;
+      rows = rows.concat(r.data); if (r.data.length < step) break; from += step;
+    }
+    return rows;
+  }
+
+  function dashboard() {
+    setNav(2, 'Dashboard');
+    try { localStorage.setItem('atl_admin', '1'); } catch (e) {}
+    page('Admin', 'Dashboard.', 'Website analytics and contact messages.',
+      '<div class="a-bar"><h2 style="margin:0">OVERVIEW</h2><label>Period: <select id="rg">' +
+      '<option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div><div id="out"></div>');
+    $('rg').onchange = function () { load(+$('rg').value); };
+    load(30);
+  }
+
+  async function load(days) {
+    var out = $('out'); out.innerHTML = '<p>Loading…</p>';
+    try {
+      var since = new Date(); since.setHours(0, 0, 0, 0); since.setDate(since.getDate() - (days - 1));
+      var res = await Promise.all([
+        fetchAll('page_views', 'created_at,visitor_id,path,referrer,device,browser,timezone,language', since.toISOString()),
+        fetchAll('contact_messages', 'created_at,visitor_id,first_name,last_name,email,company,inquiry_type,message', null, 500),
+        sb.from('page_views').select('*', { count: 'exact', head: true })
+      ]);
+      var views = res[0], msgs = res[1], allTime = res[2].count || 0;
+      var todayKey = dk(new Date()), perDay = {}, perPage = {}, vis = {}, uniq = {}, todayN = 0;
+      views.forEach(function (v) {
+        var d = dk(new Date(v.created_at)); perDay[d] = (perDay[d] || 0) + 1; if (d === todayKey) todayN++;
+        uniq[v.visitor_id] = 1;
+        var p = perPage[v.path] || (perPage[v.path] = { n: 0, u: {} }); p.n++; p.u[v.visitor_id] = 1;
+        var x = vis[v.visitor_id];
+        if (!x) x = vis[v.visitor_id] = { last: v.created_at, n: 0, pages: {}, device: v.device, browser: v.browser, tz: v.timezone, lang: v.language, ref: v.referrer };
+        x.n++; x.first = v.created_at; x.pages[v.path] = 1; if (v.referrer) x.ref = v.referrer;
+      });
+      var names = {}; msgs.forEach(function (m) { if (m.visitor_id && !names[m.visitor_id]) names[m.visitor_id] = (m.first_name || '') + ' ' + (m.last_name || ''); });
+
+      var bars = '', max = 1, i, arr = [];
+      for (i = days - 1; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); arr.push([dk(d), perDay[dk(d)] || 0]); }
+      arr.forEach(function (a) { if (a[1] > max) max = a[1]; });
+      arr.forEach(function (a) { bars += '<div title="' + esc(a[0]) + ': ' + a[1] + ' views" style="height:' + Math.max(2, Math.round(a[1] / max * 100)) + '%;margin-right:' + (days > 60 ? 1 : 3) + 'px"></div>'; });
+
+      var pages = Object.keys(perPage).sort(function (a, b) { return perPage[b].n - perPage[a].n; });
+      var pmax = pages.length ? perPage[pages[0]].n : 1, prow = '';
+      pages.forEach(function (p) {
+        prow += '<tr><td>' + esc(p === '/' ? '/ (Home)' : p) + '</td><td>' + perPage[p].n + '</td><td>' + Object.keys(perPage[p].u).length +
+          '</td><td style="width:35%"><div class="meter"><i style="width:' + Math.round(perPage[p].n / pmax * 100) + '%"></i></div></td></tr>';
+      });
+
+      var vkeys = Object.keys(vis).sort(function (a, b) { return new Date(vis[b].last) - new Date(vis[a].last); }).slice(0, 100), vrow = '';
+      vkeys.forEach(function (k) {
+        var x = vis[k], who = names[k] ? ' <span class="pill2">Contacted us: ' + esc(names[k].trim()) + '</span>' : '';
+        vrow += '<tr><td>Visitor ' + esc(String(k).slice(0, 6)) + who + '</td><td>' + esc(fmt(x.last)) + '</td><td>' + x.n + ' (' + Object.keys(x.pages).length + ' pages)</td><td>' +
+          esc(x.device) + ' / ' + esc(x.browser) + '</td><td>' + esc(x.tz || '—') + '</td><td>' + esc(x.lang || '—') + '</td><td>' + (x.ref ? esc(x.ref.split('/')[0]) : 'Direct') + '</td></tr>';
+      });
+
+      var mrow = '';
+      msgs.slice(0, 100).forEach(function (m) {
+        var pv = vis[m.visitor_id] ? vis[m.visitor_id].n : '—';
+        mrow += '<tr><td>' + esc(fmt(m.created_at)) + '</td><td>' + esc((m.first_name || '') + ' ' + (m.last_name || '')) + '</td><td><a href="mailto:' + esc(m.email) + '">' + esc(m.email) +
+          '</a></td><td>' + esc(m.company || '—') + '</td><td>' + esc(m.inquiry_type || '—') + '</td><td class="msg">' + esc(m.message) + '</td><td>' + pv + '</td></tr>';
+      });
+
+      out.innerHTML =
+        '<div class="stats"><div class="stat"><b>' + views.length + '</b><span>Views (period)</span></div><div class="stat"><b>' + Object.keys(uniq).length + '</b><span>Unique visitors</span></div>' +
+        '<div class="stat"><b>' + allTime + '</b><span>All-time views</span></div><div class="stat"><b>' + msgs.length + '</b><span>Contact messages</span></div></div>' +
+        '<div class="blk"><h2>VIEWS PER DAY</h2><p class="sub">Today: ' + todayN + ' views</p><div class="card"><div class="chart">' + bars + '</div><div class="axis"><span>' + esc(arr[0][0]) + '</span><span>' + esc(arr[arr.length - 1][0]) + '</span></div></div></div>' +
+        '<div class="blk"><h2>VIEWS PER PAGE</h2><p class="sub">Which pages visitors open most.</p><div class="card a-scroll"><table class="a"><tr><th>Page</th><th>Views</th><th>Visitors</th><th></th></tr>' + (prow || '<tr><td colspan="4">No views yet.</td></tr>') + '</table></div></div>' +
+        '<div class="blk"><h2>WHO VIEWED THE WEBSITE</h2><p class="sub">Anonymous visitors with a random ID and approximate location from time zone. Visitors who sent a message are labeled with their name.</p><div class="card a-scroll"><table class="a"><tr><th>Visitor</th><th>Last seen</th><th>Views</th><th>Device / browser</th><th>Time zone</th><th>Language</th><th>Came from</th></tr>' +
+        (vrow || '<tr><td colspan="7">No visitors yet.</td></tr>') + '</table></div></div>' +
+        '<div class="blk"><h2>CONTACT MESSAGES</h2><p class="sub">Messages sent through the Contact page.</p><div class="card a-scroll"><table class="a"><tr><th>Received</th><th>Name</th><th>Email</th><th>Company</th><th>Type</th><th>Message</th><th>Pages viewed</th></tr>' +
+        (mrow || '<tr><td colspan="7">No messages yet.</td></tr>') + '</table></div></div>';
+    } catch (err) {
+      out.innerHTML = '<p class="a-err">Could not load data: ' + esc(err.message || err) + '</p><p class="sub">If you just signed in, sign out and in again. If the project was paused, open Supabase and restore it.</p>';
+    }
+  }
+
+  route();
+})();
+</script>
+{% endraw %}

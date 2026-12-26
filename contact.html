@@ -43,6 +43,7 @@ description: Contact Applied Texas Labs to discuss a consulting engagement or li
     <div id="form-success"><h3>Message sent!</h3><p>Thank you for reaching out. We'll be in touch within 1–2 business days.</p></div>
   </div>
 </div></section>
+<script src="{{ '/assets/js/supabase-config.js' | relative_url }}"></script>
 <script>
 document.getElementById('contactForm').addEventListener('submit', async function (e) {
   e.preventDefault();
@@ -54,6 +55,19 @@ document.getElementById('contactForm').addEventListener('submit', async function
     await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
     await fetch('https://script.google.com/macros/s/AKfycbyAOC9_XV4-6XcP07IBR8lTq6cqNNQQwzK9rAYXb7LJLZCwtmLwHwc-82iSxEnLuoPZ/exec',
       { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  } catch (err) {}
+  try {
+    var S = window.ATL_SB;
+    if (S && !data.botcheck) {
+      await fetch(S.url + '/rest/v1/contact_messages', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: S.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          visitor_id: window.ATL_VID || null, first_name: data.first_name, last_name: data.last_name, email: data.email,
+          company: data.company || null, inquiry_type: data.inquiry_type || null, message: data.message
+        })
+      });
+    }
   } catch (err) {}
   document.getElementById('form-fields').style.display = 'none';
   document.getElementById('form-success').style.display = 'block';
